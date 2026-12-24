@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>こいぬ.bmp</title>
+<style>
+html, body { margin: 0; height: 100%; background: #b98552; overflow: hidden; overscroll-behavior: none; }
+canvas { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; color: #fff6e2; font: 600 18px system-ui, sans-serif; text-align: center; padding: 24px; }
+#bar { width: min(280px, 70vw); height: 14px; border-radius: 8px; background: #8a5c35; overflow: hidden; }
+#bar i { display: block; height: 100%; width: 0; background: #ffd27a; }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="load"><div id="text">読み込み中…</div><div id="bar"><i></i></div></div>
+<script>
+const text = document.getElementById('text'), fill = document.querySelector('#bar i'), canvas = document.getElementById('unity-canvas');
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+const fail = m => { document.getElementById('load').style.display = 'flex'; text.textContent = 'うまく動きませんでした：' + m; };
+// GitHub Pages hands out the packed files as they are, so they are unpacked here.
+const version = '202612240943';
+const parts = [['data', 'application/octet-stream'], ['framework.js', 'text/javascript'], ['wasm', 'application/wasm']];
+const sizes = [7241826, 72889, 5429324], got = [0, 0, 0];
+const show = () => { fill.style.width = got.reduce((a, b) => a + b) / sizes.reduce((a, b) => a + b) * 90 + '%'; };
+async function part([name, type], i) {
+  const packed = 'DecompressionStream' in window;
+  const r = await fetch('Build/unityroom.' + name + (packed ? '.gz' : '') + '?v=' + version);
+  if (!r.ok) throw new Error('ファイルを読み込めません（' + r.status + '）');
+  const reader = r.body.getReader(), chunks = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    got[i] = Math.min(sizes[i], got[i] + value.length);
+    show();
+  }
+  let blob = new Blob(chunks);
+  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  if (head[0] === 0x1f && head[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+  return URL.createObjectURL(new Blob([blob], { type }));
+}
+const loader = new Promise((ok, no) => {
+  const s = document.createElement('script');
+  s.src = 'Build/unityroom.loader.js?v=' + version;
+  s.onload = ok;
+  s.onerror = () => no(new Error('ゲームのファイルが見つかりません'));
+  document.body.appendChild(s);
+});
+Promise.all([...parts.map(part), loader]).then(([dataUrl, frameworkUrl, codeUrl]) => createUnityInstance(canvas, {
+  dataUrl, frameworkUrl, codeUrl,
+  streamingAssetsUrl: 'StreamingAssets',
+  companyName: 'puppy', productName: 'puppy-bmp', productVersion: '1',
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+  showBanner: (m, type) => { if (type === 'error') fail(m); },
+}, p => { fill.style.width = 90 + p * 10 + '%'; })).then(u => { window.game = u; document.getElementById('load').style.display = 'none'; }).catch(e => fail(e.message || e));
+</script>
+</body>
+</html>

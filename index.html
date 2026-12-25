@@ -22,9 +22,9 @@ const text = document.getElementById('text'), fill = document.querySelector('#ba
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 const fail = m => { document.getElementById('load').style.display = 'flex'; text.textContent = 'うまく動きませんでした：' + m; };
 // GitHub Pages hands out the packed files as they are, so they are unpacked here.
-const version = '202612241050';
+const version = '202612251818';
 const parts = [['data', 'application/octet-stream'], ['framework.js', 'text/javascript'], ['wasm', 'application/wasm']];
-const sizes = [7262081, 72974, 5471553], got = [0, 0, 0];
+const sizes = [7266837, 72996, 5555424], got = [0, 0, 0];
 const show = () => { fill.style.width = got.reduce((a, b) => a + b) / sizes.reduce((a, b) => a + b) * 90 + '%'; };
 async function part([name, type], i) {
   const packed = 'DecompressionStream' in window;
